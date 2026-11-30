@@ -497,7 +497,7 @@ async function saveUser(i,status){
 /* ===== โครงเมนู: แพลตฟอร์ม → กลุ่ม → เพจ/ช่อง ===== */
 const NAVS={
   meta:{label:'Meta',icon:`<img class="plogo" src="https://cdn.simpleicons.org/meta/0866FF" alt="" onerror="this.outerHTML='📘'">`,subs:[['official','FB Page Official'],['fbA','FB Affiliate Group A'],['fbB','FB Affiliate Group B']]},
-  shopee:{label:'Shopee',icon:`<img class="plogo" src="https://cdn.simpleicons.org/shopee/EE4D2D" alt="" onerror="this.outerHTML='🛍️'">`,subs:[['live','Live'],['video','Video']]},
+  shopee:{label:'Shopee',icon:`<img class="plogo" src="https://cdn.simpleicons.org/shopee/EE4D2D" alt="" onerror="this.outerHTML='🛍️'">`,subs:[['live','Live'],['video','Video'],['seller','Seller']]},
   tiktok:{label:'TikTok',icon:`<img class="plogo" src="https://cdn.simpleicons.org/tiktok/000000" alt="" onerror="this.outerHTML='🎵'">`,subs:[['live','Live'],['video','Video']]},
   line:{label:'LINE',icon:`<img class="plogo" src="https://cdn.simpleicons.org/line/00C300" alt="" onerror="this.outerHTML='💬'">`,subs:[['oa','LINE OA']]}
 };
@@ -567,6 +567,20 @@ function groupA(){
   const sum=`<div class="meta" style="margin:6px 0 10px">✅ โพสต์แล้ว ${cnt('done')} · 📝 รอโพสต์ ${cnt('pending')} · ⏰ ค้าง ${cnt('overdue')} · — ไม่มีงาน ${cnt('none')}</div>`;
   const list=`<h2>📋 รายชื่อเพจ <span class="count">${ps.length}</span></h2>${sum}<div class="pglist">${ps.map(x=>`<div class="pgi ${lab[x.status][0]}"><span>${pageLinkS(x.name,x.fb)}</span><span class="chip ${lab[x.status][0]}">${lab[x.status][1]}</span></div>`).join('')}</div>`;
   return hd+shareView('kpis').replace(/^<h2>[\s\S]*?<\/h2>/,'')+tabs+list;
+}
+const SELLER_SHOPS=[['KCM','xnutri1'],['Matell','matell'],['Cosmic','cosmic_official.th'],['Y8','youngagethailandstore'],['Meesuk','meesukrice_surin'],['Sabiana','sabiena.thailand'],['Nagacare','nagacare'],['Tinncare','tinn_care'],['ToogTons','toogtonsbrand']];
+function sellerView(){
+  const S=(typeof fastGet==='function'&&fastGet('seller'))||null;
+  const by={};((S&&S.shops)||[]).forEach(x=>{by[x.name]=x});
+  const fmt=v=>v==null||v===''?'—':(typeof v==='number'?v.toLocaleString('th-TH',{maximumFractionDigits:2}):esc(String(v)));
+  const head=`<div class="ghead"><h2>Shopee Seller</h2><div class="meta">ร้านค้า Seller ของแต่ละแบรนด์ · ยอดขาย ออเดอร์ ค่าแอด ROAS${S&&S.updated?' · อัปเดต '+esc(S.updated):''}</div></div>`;
+  const shops=SELLER_SHOPS.map(([n,acc])=>{const x=by[n]||{};const has=Object.keys(x).length>1;const t=has?'green':'gray';
+    return `<div class="pg ${t}">
+    <div class="top"><div class="name"><b class="pgn">${esc(n)}</b></div><span class="chip ${t}">${has?'มีข้อมูล':'รอข้อมูล'}</span></div>
+    <div class="meta">บัญชี ${esc(acc)}${x.updated?' · อัปเดต '+esc(x.updated):''}</div>
+    <div class="stats"><span>ยอดขายวันนี้ <b>${fmt(x.sales)}</b></span><span>ออเดอร์ <b>${fmt(x.orders)}</b></span><span>ค่าแอด <b>${fmt(x.ads)}</b></span><span>ROAS <b>${fmt(x.roas)}</b></span></div>
+  </div>`}).join('');
+  return head+(S?'':`<div class="empty" style="margin-bottom:12px">ยังไม่มีข้อมูล Seller · เมื่อเชื่อมข้อมูลแล้ว ตัวเลขของแต่ละแบรนด์จะขึ้นที่นี่</div>`)+`<h2>🏪 รายชื่อร้าน <span class="count">${SELLER_SHOPS.length}</span></h2><div class="pages">${shops}</div>`;
 }
 function videoView(){
   const head=`<div class="ghead"><h2>Shopee Video</h2><div class="meta">ช่องวิดีโอ Shopee · เป้าวันละ 5 คลิป/ช่อง (จ.–ศ.)</div></div>`;
@@ -796,7 +810,7 @@ function render(){
   if(PLAT==='perf') body=perfView();
   else if(PLAT==='users') body=usersView();
   else if(PLAT==='meta') body=SUB==='fbA'?groupA():SUB==='fbB'?groupB(d):officialView();
-  else if(PLAT==='shopee') body=SUB==='video'?videoView():liveView();
+  else if(PLAT==='shopee') body=SUB==='video'?videoView():SUB==='seller'?sellerView():liveView();
   else if(PLAT==='tiktok') body=SUB==='live'?tiktokLive():tiktokVideo();
   else body=lineView();
   const plats=Object.keys(NAVS).map(k=>[k,NAVS[k].icon+' '+NAVS[k].label]);
