@@ -858,7 +858,7 @@ function soon(title,desc){return `<div class="ghead"><h2>${title}</h2></div><div
 
 function render(){
   const d=DATA,me=d.me,isAdmin=me.role==='แอดมิน';
-  if(PLAT==='users'&&!isAdmin) PLAT='meta';
+  if(PLAT==='users'&&!isAdmin) PLAT='meta'; if(PLAT==='shopee'&&SUB==='seller'&&!isAdmin) SUB='live';
   let body='';
   if(PLAT==='perf') body=perfView();
   else if(PLAT==='users') body=usersView();
@@ -869,7 +869,7 @@ function render(){
   const plats=Object.keys(NAVS).map(k=>[k,NAVS[k].icon+' '+NAVS[k].label]);
   plats.push(['perf','📈 ผลงาน']);
   if(isAdmin) plats.push(['users',`👤 ผู้ใช้${d.pendingUsers?` <span class="dot">${d.pendingUsers} รอ</span>`:''}`]);
-  const subs=NAVS[PLAT]?NAVS[PLAT].subs:null;
+  const subs=NAVS[PLAT]?NAVS[PLAT].subs.filter(t=>t[0]!=='seller'||isAdmin):null;
   $app.innerHTML=`
   ${VIEW_AS?`<div class="viewas">👁 กำลังดูในมุมมองของ <b>${esc(VIEW_AS.name)}</b> (${esc(me.role)}) · เห็นเหมือนที่เขาเห็นทุกอย่าง <button class="btn small" onclick="exitViewAs()">✕ กลับมุมมองแอดมิน</button></div>`:''}
   <header><div class="wrap">
