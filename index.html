@@ -106,6 +106,19 @@ a.pgn .fb{font-size:.8em;color:#1877F2}
 .pgrp{width:100%;font-size:12.5px;color:var(--mute);margin-top:6px;font-weight:700}
 .donebox{margin-top:12px}.donebox summary{cursor:pointer;font-weight:700;color:var(--green);padding:8px 0}
 .kpis.share{grid-template-columns:repeat(4,1fr)}
+.sl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sl-days{flex-wrap:wrap;margin-bottom:10px}
+.sl-chg{font-weight:700;font-size:12.5px;color:var(--mute)}.sl-chg.up{color:var(--green)}.sl-chg.down{color:var(--red)}
+.sl-roas.green{color:var(--green)}.sl-roas.yellow{color:#b88a00}.sl-roas.red{color:var(--red)}
+.sl-main{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 8px}
+.sl-big{font-size:24px;font-weight:800;line-height:1.1}
+.sl-spark{display:flex;align-items:flex-end;gap:3px;height:38px}
+.sl-spark i{display:block;width:8px;background:#c9d3e6;border-radius:2px}.sl-spark i.on{background:var(--navy)}
+.sl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f6f8fb;border-radius:10px;padding:8px}
+.sl-grid div{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}.sl-grid b{font-size:14.5px;color:var(--ink)}
+.sl-ads{font-size:12.5px;color:var(--mute);margin-top:6px}
+.sl-note{font-size:12.5px;color:var(--mute);margin-top:4px}.sl-note summary{cursor:pointer}
+@media(max-width:640px){.sl-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.kpis.share{grid-template-columns:repeat(2,1fr)}}
 .tabs.sm{margin-top:4px}.tabs.sm button{padding:5px 12px;font-size:13px}
 .btn.ghost.live{font-size:13px;padding:6px 10px;margin-right:6px}
@@ -245,10 +258,10 @@ function applyFast(j){
 }
 function refreshAll(){
   FORCE=true; load(true); loadMyDay();
-  if(PLAT==='meta'&&SUB==='fbA')loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial(); if(PLAT==='perf')loadPerf(); if(PLAT==='users')loadUsers();
+  if(PLAT==='meta'&&SUB==='fbA')loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(); if(PLAT==='shopee'&&SUB==='seller'&&!SELLER)loadSeller(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial(); if(PLAT==='perf')loadPerf(); if(PLAT==='users')loadUsers();
   FORCE=false; toast('กำลังดึงข้อมูลสดจากชีต…');
 }
-function resetViews(){FAST=null;USERS=null;TT=null;OFF=null;SHARE=null;PERF=null;MYDAY=null;MYDAY_HIDE=false;VIDEO=null;LIVE=null;DATA=null;}
+function resetViews(){FAST=null;USERS=null;TT=null;OFF=null;SHARE=null;PERF=null;MYDAY=null;MYDAY_HIDE=false;VIDEO=null;LIVE=null;SELLER=null;DATA=null;}
 function viewAs(i){const u=USERS.users[i];VIEW_AS={id:u.id,name:u.nick||u.lineName,role:u.role};resetViews();PLAT='meta';SUB='fbB';INNER='home';GA_TAB='pages';window.scrollTo(0,0);load();loadMyDay();toast('กำลังดูในมุมมองของ '+VIEW_AS.name)}
 function exitViewAs(){VIEW_AS=null;resetViews();PLAT='users';window.scrollTo(0,0);load();loadMyDay()}
 async function load(force){
@@ -505,7 +518,7 @@ let PLAT='meta', SUB='fbB', INNER='home', VIDEO=null, VIDEO_BUSY=false;
 function go(plat,sub){
   if(plat==='perf'||plat==='users'){PLAT=plat;}else{PLAT=plat;SUB=sub||NAVS[plat].subs[0][0];}
   if(PLAT==='users')loadUsers(); if(PLAT==='perf'&&!PERF)loadPerf();
-  if(PLAT==='meta'&&SUB==='fbA')loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial();
+  if(PLAT==='meta'&&SUB==='fbA')loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(); if(PLAT==='shopee'&&SUB==='seller'&&!SELLER)loadSeller(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial();
   render();scrollTo(0,0);
 }
 async function loadVideo(){
@@ -568,19 +581,59 @@ function groupA(){
   const list=`<h2>📋 รายชื่อเพจ <span class="count">${ps.length}</span></h2>${sum}<div class="pglist">${ps.map(x=>`<div class="pgi ${lab[x.status][0]}"><span>${pageLinkS(x.name,x.fb)}</span><span class="chip ${lab[x.status][0]}">${lab[x.status][1]}</span></div>`).join('')}</div>`;
   return hd+shareView('kpis').replace(/^<h2>[\s\S]*?<\/h2>/,'')+tabs+list;
 }
-const SELLER_SHOPS=[['KCM','xnutri1'],['Matell','matell'],['Cosmic','cosmic_official.th'],['Y8','youngagethailandstore'],['Meesuk','meesukrice_surin'],['Sabiana','sabiena.thailand'],['Nagacare','nagacare'],['Tinncare','tinn_care'],['ToogTons','toogtonsbrand']];
+const SELLER_ORDER=['KCM','Matell','Cosmic','Y8','Meesuk','Sabiana','Nagacare','Tinncare','ToogTons'];
+let SELLER=null, SELLER_BUSY=false, SELLER_DAY=null;
+async function loadSeller(force){
+  if(SELLER_BUSY) return; SELLER_BUSY=true; if(force){SELLER=SELLER&&!SELLER.error?Object.assign({},SELLER,{loading:true}):null; render();}
+  try{const r=await api({action:'seller'}); SELLER=r.ok?r:{error:r.error};}catch(e){SELLER={error:'เชื่อมต่อไม่ได้'}}
+  SELLER_BUSY=false; if(SELLER&&SELLER.days&&(!SELLER_DAY||SELLER.days.indexOf(SELLER_DAY)<0)) SELLER_DAY=SELLER.latest; if(DATA) render();
+}
 function sellerView(){
-  const S=(typeof fastGet==='function'&&fastGet('seller'))||null;
-  const by={};((S&&S.shops)||[]).forEach(x=>{by[x.name]=x});
-  const fmt=v=>v==null||v===''?'—':(typeof v==='number'?v.toLocaleString('th-TH',{maximumFractionDigits:2}):esc(String(v)));
-  const head=`<div class="ghead"><h2>Shopee Seller</h2><div class="meta">ร้านค้า Seller ของแต่ละแบรนด์ · ยอดขาย ออเดอร์ ค่าแอด ROAS${S&&S.updated?' · อัปเดต '+esc(S.updated):''}</div></div>`;
-  const shops=SELLER_SHOPS.map(([n,acc])=>{const x=by[n]||{};const has=Object.keys(x).length>1;const t=has?'green':'gray';
-    return `<div class="pg ${t}">
-    <div class="top"><div class="name"><b class="pgn">${esc(n)}</b></div><span class="chip ${t}">${has?'มีข้อมูล':'รอข้อมูล'}</span></div>
-    <div class="meta">บัญชี ${esc(acc)}${x.updated?' · อัปเดต '+esc(x.updated):''}</div>
-    <div class="stats"><span>ยอดขายวันนี้ <b>${fmt(x.sales)}</b></span><span>ออเดอร์ <b>${fmt(x.orders)}</b></span><span>ค่าแอด <b>${fmt(x.ads)}</b></span><span>ROAS <b>${fmt(x.roas)}</b></span></div>
-  </div>`}).join('');
-  return head+(S?'':`<div class="empty" style="margin-bottom:12px">ยังไม่มีข้อมูล Seller · เมื่อเชื่อมข้อมูลแล้ว ตัวเลขของแต่ละแบรนด์จะขึ้นที่นี่</div>`)+`<h2>🏪 รายชื่อร้าน <span class="count">${SELLER_SHOPS.length}</span></h2><div class="pages">${shops}</div>`;
+  const btn=`<button class="btn small" onclick="loadSeller(true)" ${SELLER_BUSY?'disabled':''}>${SELLER_BUSY?'⏳ กำลังดึง…':'🔄 ดึงข้อมูลล่าสุด'}</button>`;
+  const head=(sub)=>`<div class="ghead sl-head"><div><h2>Shopee Seller</h2><div class="meta">${sub}</div></div>${btn}</div>`;
+  if(!SELLER) return head('ยอดปิดวันของแต่ละแบรนด์ · จากรายงานป้อง')+`<div class="empty">⏳ กำลังโหลดข้อมูลร้าน…</div>`;
+  if(SELLER.error) return head('ยอดปิดวันของแต่ละแบรนด์')+`<div class="empty">${SELLER.error==='ADMIN_ONLY'?'🔒 หน้านี้ดูได้เฉพาะแอดมิน':'โหลดไม่ได้: '+esc(SELLER.error)}</div>`;
+  const days=SELLER.days||[]; const di=Math.max(0,days.indexOf(SELLER_DAY||SELLER.latest)); const day=days[di]; const prev=di>0?days[di-1]:null;
+  const thd=d=>{if(!d)return'—';const x=new Date(d+'T00:00:00+07:00');return x.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})};
+  const N=v=>v==null?'—':Math.round(v).toLocaleString('th-TH');
+  const B=v=>v==null?'—':'฿'+Math.round(v).toLocaleString('th-TH');
+  const ads=r=>(!r||(r.sa==null&&r.cs==null&&r.cm==null))?null:((r.sa||0)+(r.cs||0)+(r.cm||0));
+  const pct=(a,b)=>(a==null||!b)?null:(a-b)/b*100;
+  const chg=p=>p==null?'<span class="sl-chg">—</span>':`<span class="sl-chg ${p>=0?'up':'down'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(0)}%</span>`;
+  const roasT=x=>x==null?'gray':x>=8?'green':x>=4?'yellow':'red';
+  const shops=[...(SELLER.shops||[])].sort((a,b)=>{const ia=SELLER_ORDER.indexOf(a.name),ib=SELLER_ORDER.indexOf(b.name);return (ia<0?99:ia)-(ib<0?99:ib)});
+  const at=(s,i)=>i==null||i<0?null:s.days[i];
+  let tS=0,tO=0,tA=0,tL=0,pS=0,has=0,hasA=0;
+  shops.forEach(s=>{const r=at(s,di),q=at(s,di-1);if(r&&r.sales!=null){has++;tS+=r.sales||0;tO+=r.orders||0;tA+=ads(r)||0;if(ads(r)!=null)hasA=1;tL+=r.live||0}if(q)pS+=q.sales||0});
+  const tR=tA?tS/tA:null;
+  const dayBtns=days.slice(-7).map(d=>`<button class="${d===day?'on':''}" onclick="SELLER_DAY='${d}';render()">${thd(d)}</button>`).join('');
+  const kpis=`<div class="kpis share">
+    <div class="kpi"><div class="l">💰 ยอดขายรวม ${has} ร้าน</div><div class="v">${B(tS)}</div><div class="s">${chg(pct(tS,pS))} เทียบวันก่อน</div></div>
+    <div class="kpi"><div class="l">📦 คำสั่งซื้อรวม</div><div class="v">${N(tO)}</div><div class="s">เฉลี่ย ${tO?B(tS/tO):'—'}/ออเดอร์</div></div>
+    <div class="kpi"><div class="l">📣 ค่าแอดรวม</div><div class="v">${hasA?B(tA):'—'}</div><div class="s">ROAS รวม <b class="sl-roas ${roasT(tR)}">${tR?tR.toFixed(1):'—'}</b></div></div>
+    <div class="kpi"><div class="l">🔴 ยอดไลฟ์รวม</div><div class="v">${B(tL)}</div><div class="s">${tS?(tL/tS*100).toFixed(0)+'% ของยอดขาย':'—'}</div></div>
+  </div>`;
+  const maxS=Math.max(1,...shops.map(s=>Math.max(...s.days.slice(-7).map(r=>r?r.sales||0:0))));
+  const cards=shops.map(s=>{const r=at(s,di),q=at(s,di-1);
+    if(!r||r.sales==null) return `<div class="pg gray sl-card"><div class="top"><div class="name"><b class="pgn">${esc(s.name)}</b></div><span class="chip gray">ยังไม่มียอดวันนี้</span></div><div class="meta">ป้องยังไม่ได้บันทึกยอดปิดวันของร้านนี้${(()=>{for(let i=di-1;i>=0;i--){const x=s.days[i];if(x&&x.sales!=null)return ' · ล่าสุดมีข้อมูล '+thd(days[i])+' ('+B(x.sales)+')'}return ''})()}</div></div>`;
+    const a=ads(r),ro=a?r.sales/a:null,t=roasT(ro);
+    const spark=s.days.slice(-7).map((x,i,arr)=>{const h=x&&x.sales?Math.max(4,Math.round(x.sales/maxS*36)):2;const sel=days.slice(-7)[i]===day;return `<i class="${sel?'on':''}" style="height:${h}px" title="${thd(days.slice(-7)[i])} ${x?B(x.sales):'—'}"></i>`}).join('');
+    return `<div class="pg ${t} sl-card">
+      <div class="top"><div class="name"><b class="pgn">${esc(s.name)}</b></div><span class="chip ${t}">ROAS ${ro?ro.toFixed(1):'—'}</span></div>
+      <div class="sl-main"><div><div class="sl-big">${B(r.sales)}</div><div class="meta">ยอดขาย ${chg(pct(r.sales,q&&q.sales))}</div></div><div class="sl-spark">${spark}</div></div>
+      <div class="sl-grid">
+        <div><span>คำสั่งซื้อ</span><b>${N(r.orders)}</b></div>
+        <div><span>เฉลี่ย/ออเดอร์</span><b>${r.orders?B(r.sales/r.orders):'—'}</b></div>
+        <div><span>ค่าแอดรวม</span><b>${B(a)}</b></div>
+        <div><span>ยอดไลฟ์</span><b>${B(r.live)}</b></div>
+      </div>
+      <div class="sl-ads">Shopee Ads ${B(r.sa)} · CPAS in Shop ${B(r.cs)} · CPAS in Meta ${r.cm==null?'—':B(r.cm)} · AMS ${B(r.ams)}</div>
+      ${r.note?`<details class="sl-note"><summary>หมายเหตุจากป้อง</summary>${esc(r.note)}</details>`:''}
+    </div>`}).join('');
+  return head(`ยอดปิดวันของแต่ละแบรนด์ · จากรายงานปิดวันของป้อง · ข้อมูลถึง ${thd(SELLER.latest)}${SELLER.updated?' · ดึงเมื่อ '+esc(SELLER.updated):''}`)
+    +`<div class="tabs subt sl-days">${dayBtns}</div>`+kpis
+    +`<div class="meta" style="margin:-2px 0 8px">ROAS = ยอดขาย ÷ ค่าแอดรวม · 🟢 ≥ 8 · 🟡 4–8 · 🔴 ต่ำกว่า 4 · กราฟแท่ง = ยอดขาย 7 วัน</div>`
+    +`<h2>🏪 รายร้าน <span class="count">${shops.length}</span></h2><div class="pages">${cards}</div>`;
 }
 function videoView(){
   const head=`<div class="ghead"><h2>Shopee Video</h2><div class="meta">ช่องวิดีโอ Shopee · เป้าวันละ 5 คลิป/ช่อง (จ.–ศ.)</div></div>`;
