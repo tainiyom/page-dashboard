@@ -260,6 +260,17 @@ table.tt{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}tabl
   .reel-trend{padding:12px 10px}.reel-trend .cols{gap:2px}.reel-trend .xl{gap:2px}
   .reel-trend .cols .c span{font-size:11px}.reel-trend .xl span{font-size:10px}
 }
+.account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.account-card{border:1px solid var(--line);border-radius:14px;background:white;overflow:hidden}
+.account-card h3,.account-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin:0;overflow-wrap:anywhere}
+.account-card h3{background:#fff1ea;color:#97350f;font-size:16px}
+.account-card.unassigned h3{background:var(--graybg);color:var(--navy)}
+.account-row{border-top:1px solid var(--line);font-size:14px}
+.account-row small,.account-card .count{white-space:nowrap;flex-shrink:0}
+.account-row small{color:var(--mute)}
+.account-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.account-tools select,.account-shortcut{background:white;border:1px solid var(--line);color:var(--navy);padding:8px 10px;border-radius:10px;font:inherit;font-size:14px}
+.account-shortcut{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -320,7 +331,7 @@ let LAST_LOAD=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible'||!DATA)return;
   if(PLAT==='shopee'&&SUB==='live')loadLive(true);
-  if(Date.now()-LAST_LOAD>15000){load();loadMyDay();if(PLAT==='meta'&&SUB==='fbA')loadShare();if(PLAT==='shopee'&&SUB==='video')loadVideo();if(PLAT==='perf')loadPerf();}
+  if(Date.now()-LAST_LOAD>15000){load();loadMyDay();if((PLAT==='meta'&&SUB==='fbA')||(PLAT==='shopee'&&SUB==='accounts'))loadShare();if(PLAT==='shopee'&&SUB==='video')loadVideo();if(PLAT==='perf')loadPerf();}
 });
 let VIEW_AS=null, FAST=null, FORCE=false;
 const FAST_URL='https://gexapkcuvultnrxiyvgd.supabase.co/functions/v1/pd-data';
@@ -339,10 +350,10 @@ function applyFast(j){
 }
 function refreshAll(){
   FORCE=true; load(true); loadMyDay();
-  if(PLAT==='meta'&&SUB==='fbA')loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(true); if(PLAT==='shopee'&&SUB==='seller'&&!SELLER)loadSeller(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial(); if(PLAT==='perf')loadPerf(); if(PLAT==='users')loadUsers();
+  if((PLAT==='meta'&&SUB==='fbA')||(PLAT==='shopee'&&SUB==='accounts'))loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(true); if(PLAT==='shopee'&&SUB==='seller'&&!SELLER)loadSeller(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial(); if(PLAT==='perf')loadPerf(); if(PLAT==='users')loadUsers();
   FORCE=false; toast('กำลังดึงข้อมูลสดจากชีต…');
 }
-function resetViews(){FAST=null;USERS=null;TT=null;OFF=null;SHARE=null;PERF=null;MYDAY=null;MYDAY_HIDE=false;VIDEO=null;LIVE=null;LIVE_FETCHED_AT=0;LIVE_ERROR='';LIVE_BUSY=false;LIVE_REQUEST++;SELLER=null;DATA=null;REEL_FILTER='all';REEL_SORT='urgency';}
+function resetViews(){SHARE_REQUEST++;SHARE_BUSY=false;ACCOUNT_SCOPE='clips';FAST=null;USERS=null;TT=null;OFF=null;SHARE=null;PERF=null;MYDAY=null;MYDAY_HIDE=false;VIDEO=null;LIVE=null;LIVE_FETCHED_AT=0;LIVE_ERROR='';LIVE_BUSY=false;LIVE_REQUEST++;SELLER=null;DATA=null;REEL_FILTER='all';REEL_SORT='urgency';}
 function viewAs(i){const u=USERS.users[i];VIEW_AS={id:u.id,name:u.nick||u.lineName,role:u.role};resetViews();PLAT='meta';SUB='fbB';INNER='home';GA_TAB='pages';window.scrollTo(0,0);load();loadMyDay();toast('กำลังดูในมุมมองของ '+VIEW_AS.name)}
 function exitViewAs(){VIEW_AS=null;resetViews();PLAT='users';window.scrollTo(0,0);load();loadMyDay()}
 async function load(force){
@@ -387,12 +398,13 @@ async function load(force){
 }
 
 /* ===== แชร์ลิงก์เพจป้ายยา ===== */
-let SHARE=null, SHARE_BUSY=false;
+let SHARE=null, SHARE_BUSY=false, SHARE_REQUEST=0, ACCOUNT_SCOPE='clips';
 async function loadShare(){
   const f=fastGet('share'); if(f){SHARE=f; if(DATA) render(); return}
   if(SHARE_BUSY) return; SHARE_BUSY=true;
-  try{const res=await api({action:'share'}); SHARE=res.ok?res:{error:res.error};}
-  catch(e){SHARE={error:'เชื่อมต่อไม่ได้'}}
+  const request=++SHARE_REQUEST;
+  try{const res=await api({action:'share'}); if(request!==SHARE_REQUEST)return; SHARE=res.ok?res:{error:res.error};}
+  catch(e){if(request!==SHARE_REQUEST)return; SHARE={error:'เชื่อมต่อไม่ได้'}}
   SHARE_BUSY=false; if(DATA) render();
 }
 function shareView(mode){
@@ -591,15 +603,16 @@ async function saveUser(i,status){
 /* ===== โครงเมนู: แพลตฟอร์ม → กลุ่ม → เพจ/ช่อง ===== */
 const NAVS={
   meta:{label:'Meta',icon:`<img class="plogo" src="https://cdn.simpleicons.org/meta/0866FF" alt="" onerror="this.outerHTML='📘'">`,subs:[['official','FB Page Official'],['fbA','FB Affiliate Group A'],['fbB','FB Affiliate Group B']]},
-  shopee:{label:'Shopee',icon:`<img class="plogo" src="https://cdn.simpleicons.org/shopee/EE4D2D" alt="" onerror="this.outerHTML='🛍️'">`,subs:[['live','Live'],['video','Video'],['seller','Seller']]},
+  shopee:{label:'Shopee',icon:`<img class="plogo" src="https://cdn.simpleicons.org/shopee/EE4D2D" alt="" onerror="this.outerHTML='🛍️'">`,subs:[['live','Live'],['video','Video'],['accounts','เพจตามบัญชี'],['seller','Seller']]},
   tiktok:{label:'TikTok',icon:`<img class="plogo" src="https://cdn.simpleicons.org/tiktok/000000" alt="" onerror="this.outerHTML='🎵'">`,subs:[['live','Live'],['video','Video']]},
   line:{label:'LINE',icon:`<img class="plogo" src="https://cdn.simpleicons.org/line/00C300" alt="" onerror="this.outerHTML='💬'">`,subs:[['oa','LINE OA']]}
 };
 let PLAT='meta', SUB='fbB', INNER='home', VIDEO=null, VIDEO_BUSY=false;
 function go(plat,sub){
   if(plat==='perf'||plat==='users'){PLAT=plat;}else{PLAT=plat;SUB=sub||NAVS[plat].subs[0][0];}
+  if(PLAT==='shopee'&&SUB==='accounts'&&!DATA.pages.length)ACCOUNT_SCOPE='share';
   if(PLAT==='users')loadUsers(); if(PLAT==='perf'&&!PERF)loadPerf();
-  if(PLAT==='meta'&&SUB==='fbA')loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(true); if(PLAT==='shopee'&&SUB==='seller'&&!SELLER)loadSeller(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial();
+  if((PLAT==='meta'&&SUB==='fbA')||(PLAT==='shopee'&&SUB==='accounts'))loadShare(); if(PLAT==='shopee'&&SUB==='video')loadVideo(); if(PLAT==='shopee'&&SUB==='live')loadLive(true); if(PLAT==='shopee'&&SUB==='seller'&&!SELLER)loadSeller(); if(PLAT==='tiktok')loadTiktok(); if((PLAT==='meta'&&SUB==='official')||PLAT==='line')loadOfficial();
   render();scrollTo(0,0);
 }
 async function loadVideo(){
@@ -647,10 +660,57 @@ function selectReelTab(tab){
   render();
   document.getElementById('reel-content')?.scrollIntoView({block:'start'});
 }
+function accountGroups(d,share,scope){
+  const pages=new Map(), accounts=d.shopee||{};
+  function add(p,kind){
+    const name=String(p.name||'').trim();
+    if(!name)return;
+    const page=pages.get(name)||{name,fb:p.fb,kinds:new Set()};
+    page.kinds.add(kind);
+    pages.set(name,page);
+  }
+  if(scope!=='share')d.pages.forEach(p=>add(p,'ภาพ / คลิป'));
+  if(scope!=='clips' && !share?.error)share?.pageStatus?.forEach(p=>add(p,'แชร์ลิงก์'));
+  // Only the unrestricted admin view may include registry-only pages.
+  if(scope==='all' && d.seeAll && d.me.role==='แอดมิน' && !VIEW_AS){
+    for(const name of Object.keys(accounts))if(!pages.has(name.trim()))add({name},'ทะเบียน');
+  }
+  const groups=new Map();
+  for(const page of pages.values()){
+    const label=Object.hasOwn(accounts,page.name)?String(accounts[page.name]||'').trim():'';
+    if(!groups.has(label))groups.set(label,[]);
+    groups.get(label).push(page);
+  }
+  for(const rows of groups.values())rows.sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  return [...groups].sort(([a,x],[b,y])=>!a?1:!b?-1:y.length-x.length||a.localeCompare(b,'th'));
+}
+function accountView(d){
+  const groups=accountGroups(d,SHARE,ACCOUNT_SCOPE);
+  const total=groups.reduce((n,[,rows])=>n+rows.length,0);
+  const missing=groups.find(([name])=>!name)?.[1].length||0;
+  const needsShare=ACCOUNT_SCOPE!=='clips';
+  const warning=needsShare&&!SHARE?.pageStatus
+    ? (SHARE?'โหลดรายชื่อเพจแชร์ลิงก์ไม่ได้ ลองกด ↻ อีกครั้ง':'กำลังโหลดเพจแชร์ลิงก์…'):'';
+  return `<div class="ghead"><h2>เพจตามบัญชี Shopee</h2><div class="meta">เฉพาะเพจที่มองเห็นในบัญชี LINE นี้ · แตะชื่อเพจเพื่อเปิด Facebook</div></div>
+    <div class="account-tools"><select aria-label="กลุ่มเพจ" onchange="ACCOUNT_SCOPE=this.value;render()">
+      ${[['clips','ภาพและคลิป · Group B'],['share','แชร์ลิงก์ · Group A'],['all','ทุกเพจที่เห็น']].map(([key,title])=>`<option value="${key}" ${key===ACCOUNT_SCOPE?'selected':''}>${title}</option>`).join('')}
+    </select><b>${groups.length-Number(missing>0)} บัญชี · ${total} เพจ</b>
+    <span class="meta">ระบุบัญชีแล้ว ${total-missing} · ยังไม่ระบุ ${missing}</span>
+    ${d.seeAll&&d.me.role==='แอดมิน'&&!VIEW_AS?`<button class="account-shortcut" onclick="openUrl('https://docs.google.com/spreadsheets/d/1M2i73DPTQFp-nI7IrNC7qwr2qo70HxNP0rxhmb0BGhI/edit#gid=101')">เปิดทะเบียน Page Studio ↗</button>`:''}</div>
+    ${warning?`<p role="status">${warning}</p>`:''}
+    ${!d.shopee&&total?'<p role="status">ยังไม่ได้รับข้อมูลบัญชี Shopee จากระบบ กรุณากด ↻</p>':''}
+    <div class="account-grid">${groups.map(([label,rows])=>`
+      <section class="account-card ${label?'':'unassigned'}">
+        <h3>${esc(label||'ยังไม่ระบุบัญชี')} <span class="count">${rows.length} เพจ</span></h3>
+        ${rows.map(p=>`<div class="account-row">${pageLink(p.name,p.fb)}<small>${[...p.kinds].join(' · ')}</small></div>`).join('')}
+      </section>`).join('')}</div>
+    ${!total&&!warning?'<div class="empty">ไม่มีเพจในกลุ่มนี้</div>':''}`;
+}
 function groupB(d){
   const inner=[['home',`📋 รายเพจ (${d.pages.length})`],['tasks',`🎬 งานวันนี้ (${d.tasks.length})`],['probs',`⚠️ ปัญหา (${d.problems.length})`],['visit',`🎯 Visitor/คลิป${d.visit&&!d.visit.error?` (${d.visit.pass})`:''}`]];
   const body=INNER==='tasks'?tasksView(d):INNER==='probs'?probsView(d):INNER==='visit'?visitView(d):homeView(d);
   return `<div class="ghead"><h2>FB Affiliate Group B <span class="count">${d.pages.length} เพจ</span></h2><div class="meta">ผลงาน Reels และสถานะงานของเพจที่ดูแล</div></div>
+    <button class="account-shortcut" onclick="ACCOUNT_SCOPE='clips';go('shopee','accounts')">ดูเพจตามบัญชี Shopee ↗</button>
     ${reelKpis(d)}
     <div class="tabs sm reel-tabs">${inner.map(t=>`<button class="${INNER===t[0]?'on':''}" onclick="INNER='${t[0]}';${t[0]==='home'?"REEL_FILTER='all';":''}render()">${t[1]}</button>`).join('')}</div>
     ${INNER==='home'?reelTrend(d):''}
@@ -1023,7 +1083,7 @@ function render(){
   if(PLAT==='perf') body=perfView();
   else if(PLAT==='users') body=usersView();
   else if(PLAT==='meta') body=SUB==='fbA'?groupA():SUB==='fbB'?groupB(d):officialView();
-  else if(PLAT==='shopee') body=SUB==='video'?videoView():SUB==='seller'?sellerView():liveView();
+  else if(PLAT==='shopee') body=SUB==='accounts'?accountView(d):SUB==='video'?videoView():SUB==='seller'?sellerView():liveView();
   else if(PLAT==='tiktok') body=SUB==='live'?tiktokLive():tiktokVideo();
   else body=lineView();
   const plats=Object.keys(NAVS).map(k=>[k,NAVS[k].icon+' '+NAVS[k].label]);
